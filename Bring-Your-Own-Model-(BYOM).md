@@ -1,0 +1,166 @@
+## Warning: this section is work in progress
+
+In this section we explain how add your own model to work with CryptoNets. We demonstrate how to use Keras[Keras](https://keras.io/) for the task but other tools can be used too.
+
+# Training
+Training a model to be used with CryptoNets is not different than training Neural Networks for other tasks. However, there are sever points to consider when training:
+1. **Supported layer types** - CryptoNets supports only the following types of layers: dense layers, convolution layers, square activations, and mean pool layers. 
+2. **Depth** - there will be big penalty in terms of inference latency and memory requirements for networks with many non linear transformations. Therefore, one should prefer to use only few square activations if possible. Note that adjacent linear layers (dense layers, convolution layers, and mean pools) can be collapsed into a single layer (see explanation below). Therefore, there is no penalty for additional linear layers.
+3. **Width** - to improve performance, it is beneficial to make sure that each hidden layer is not wider than the width of the cyphertext which is typically 8192 or 16384.
+4. **Fidelity** - to improve performance, it is beneficial to make sure that the inputs and weights do not require high fidelity to ensure correct predictions. This reduces the number of bits required in each message and allows working with smaller parameters. At training time this can be achieved by quantizing the inputs before training. As an example, if the inputs are numbers in the range 0-255 the following command will normalize them to be in the range 0-1 as well as quantize them to have only 8 levels
+```python
+    x_train = np.round(x_train/32)/8
+    x_test = np.round(x_test/32)/8`
+```
+
+### Example of training code
+```python
+from __future__ import print_function
+import keras
+from keras.datasets import cifar10
+from keras.preprocessing.image import ImageDataGenerator
+from keras.models import Sequential
+from keras.layers import Dense, Dropout, Activation, Flatten
+from keras.layers import Conv2D, MaxPooling2D, AveragePooling2D
+import os
+from keras import backend as K
+import numpy as np
+
+
+
+def square(x):
+    return x * x;
+
+batch_size = 32
+num_classes = 10
+epochs = 500
+num_predictions = 20
+save_dir = os.path.join(os.getcwd(), 'saved_models')
+model_name = 'cifar_model.h5'
+
+# The data, split between train and test sets:
+(x_train, y_train), (x_test, y_test) = cifar10.load_data()
+
+x_train = x_train.astype('float32')
+x_test = x_test.astype('float32')
+x_train = np.round(x_train/16)/16
+x_test = np.round(x_test/16)/16
+y_train = keras.utils.to_categorical(y_train, num_classes)
+y_test = keras.utils.to_categorical(y_test, num_classes)
+
+model = Sequential()
+model.add(Conv2D(128, (3, 3), padding='same',
+                 input_shape=x_train.shape[1:]))
+model.add(AveragePooling2D(pool_size=(2, 2)))
+model.add(Conv2D(83, (3, 3)))
+model.add(Dropout(0.25))
+model.add(Activation(square))
+
+model.add(AveragePooling2D(pool_size=(2, 2)))
+model.add(Conv2D(167, (5, 5), padding='same'))
+model.add(Activation(square))
+model.add(AveragePooling2D(pool_size=(2, 2)))
+model.add(Dropout(0.25))
+
+model.add(Flatten())
+model.add(Dense(512))
+model.add(Dense(num_classes))
+model.add(Activation('softmax'))
+
+opt = keras.optimizers.Adam(amsgrad=True)
+
+model.compile(loss='categorical_crossentropy', optimizer=opt, metrics=['accuracy'])
+
+
+print('Using real-time data augmentation.')
+datagen = ImageDataGenerator(
+    featurewise_center=False,  
+    samplewise_center=False,  
+    featurewise_std_normalization=False,
+    samplewise_std_normalization=False, 
+    zca_whitening=False,  
+    zca_epsilon=1e-06,  
+    rotation_range=0,  
+    width_shift_range=0.1,
+    height_shift_range=0.1,
+    shear_range=0.,
+    zoom_range=0., 
+    channel_shift_range=0., 
+    fill_mode='nearest',
+    cval=0.,
+    horizontal_flip=True,
+    vertical_flip=False, 
+    rescale=None,
+    preprocessing_function=None,
+    data_format=None,
+    validation_split=0.0)
+
+datagen.fit(x_train)
+model.fit_generator(datagen.flow(x_train, y_train, batch_size=batch_size),
+                        epochs=epochs, validation_data=(x_test, y_test), workers=4)
+
+# Save 
+if not os.path.isdir(save_dir):
+    os.makedirs(save_dir)
+model_path = os.path.join(save_dir, model_name)
+model.save(model_path)
+print('Saved trained model at %s ' % model_path)
+
+scores = model.evaluate(x_test, y_test, verbose=1)
+print('Test loss:', scores[0])
+print('Test accuracy:', scores[1])
+
+```
+
+### Tip - loading a model
+Since CryptoNets models are using the square activation which does not exist in Keras. You have to define the square function before loading a previously saved model
+```python
+from numpy import loadtxt
+from keras.models import load_model
+save_dir = os.path.join(os.getcwd(), 'saved_models')
+model_name = 'model.h5'
+model_path = os.path.join(save_dir, model_name)
+def square(x):
+    return x * x;
+# load model
+model = load_model(model_path, custom_objects={'square': square})
+```
+
+# Converting weights to CryptoNets format
+Once the model is training the next step is to convert the weight vectors to a format that CryptoNets recognizes. CryptoNets expects the weights to be in a CSV file where the weights for each layer are in a separate line. Once challenge is to collapse adjected linear layers into a single linear layer. This can be done in an analytic way but it is sometime challenging when pooling and convolutions are used. Therefore, we demonstrate here how this can be done in a numeric way. 
+
+For each block of adjacent linear layers, we create a network that contains only these layers. We scan the inputs for this block and save the outputs. This is demonstrated in the following code:
+```python
+from numpy import loadtxt
+from keras.models import load_model
+from keras.engine import InputLayer
+
+output_center=2
+input_kernel_range = range(0,10)
+input_maps = 83
+input_shape=[14,14,83]
+model_ = Sequential()
+model_.add(AveragePooling2D(pool_size=(2, 2),input_shape=[14,14,83]))
+model_.add(Conv2D(167, (5, 5), padding='same'))
+model_.layers[1].set_weights(model.layers[6].get_weights())
+test = np.zeros(input_shape)[np.newaxis,...]
+bias = model_.predict(test)[0,output_center,output_center,:]
+A = 0
+for c in range(0, input_maps):
+    for y in input_kernel_range:
+        for x in input_kernel_range:
+            test = np.zeros(input_shape)[np.newaxis,...]
+            test[0,x,y,c]=1
+            prediction = model_.predict(test)
+            d = prediction[0,output_center,output_center,:] - bias
+            if (isinstance(A, int)):
+                A = d
+            else:
+                A = np.c_[A, d]
+A.tofile("c:\\temp\\mid_weights.csv", sep=',')
+bias.tofile("c:\\temp\\mid_bias.csv", sep=',')
+```
+
+**Explenations:**
+The code assumes that the trained model is stored in a variable named `model`. The code creates a network `model_` that holds the block of adjacent
+The first step is to create the variable model_ which is the 
