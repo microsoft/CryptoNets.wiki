@@ -162,5 +162,4 @@ bias.tofile("c:\\temp\\mid_bias.csv", sep=',')
 ```
 
 **Explenations:**
-The code assumes that the trained model is stored in a variable named `model`. The code creates a network `model_` that holds the block of adjacent
-The first step is to create the variable model_ which is the 
+The code assumes that the trained model is stored in a variable named `model`. The code creates a network `model_` that holds the block of adjacent linear layer, that is a block of layers that do not have any none linear activation in them. It also skips any dropout layer since these layers are not used at inference time. 
