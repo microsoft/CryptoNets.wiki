@@ -157,9 +157,19 @@ for c in range(0, input_maps):
                 A = d
             else:
                 A = np.c_[A, d]
-A.tofile("c:\\temp\\mid_weights.csv", sep=',')
-bias.tofile("c:\\temp\\mid_bias.csv", sep=',')
+A.tofile("weights.csv", sep=',')
+bias.tofile("bias.csv", sep=',')
 ```
 
 **Explanations:**
 The code assumes that the trained model is stored in a variable named `model`. The code creates a network `model_` that holds the block of adjacent linear layer, that is a block of layers that do not have any nonlinear activation in them. It also skips any dropout layer since these layers are not used at inference time.
+
+The code above generates two files: ‘`weights.csv` and `bias.csv`. You should generate such file for each block of the network. Once done, all the weights files should be combined into a single file and the bias file into another file. Therefore, if you have 3 blocks of layers and you created the files `weights1.csv` `weights2.csv` and `weights3.csv` you can combine them into a single file using the command
+```
+gawk ‘{print $0;}’ weights1.csv weights2.csv weights3.csv > all_weights.csv 
+```
+In the same way, the bias files `bias1.csv`, `bias2.csv` and `bias3.csv` are joined using
+```
+gawk ‘{print $0;}’ bias1.csv bias2.csv bias3.csv > all_bias.csv 
+```
+ 
