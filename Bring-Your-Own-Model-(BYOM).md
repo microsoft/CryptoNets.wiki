@@ -1,6 +1,6 @@
 ## Warning: this section is work in progress
 
-In this section we explain how add your own model to work with CryptoNets. We demonstrate how to use Keras[Keras](https://keras.io/) for the task but other tools can be used too.
+In this section we explain how add your own model to work with CryptoNets. We demonstrate how to use [Keras](https://keras.io/) for the task but other tools can be used too.
 
 # Training
 Training a model to be used with CryptoNets is not different than training Neural Networks for other tasks. However, there are sever points to consider when training:
