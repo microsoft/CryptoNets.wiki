@@ -3,9 +3,9 @@
 In this section we explain how add your own model to work with CryptoNets. We demonstrate how to use [Keras](https://keras.io/) for the task but other tools can be used too.
 
 # Training
-Training a model to be used with CryptoNets is not different than training Neural Networks for other tasks. However, there are sever points to consider when training:
+Training a model to be used with CryptoNets is not different than training Neural Networks for other tasks. However, there are several points to consider when training:
 1. **Supported layer types** - CryptoNets supports only the following types of layers: dense layers, convolution layers, square activations, and mean pool layers. 
-2. **Depth** - there will be big penalty in terms of inference latency and memory requirements for networks with many non linear transformations. Therefore, one should prefer to use only few square activations if possible. Note that adjacent linear layers (dense layers, convolution layers, and mean pools) can be collapsed into a single layer (see explanation below). Therefore, there is no penalty for additional linear layers.
+2. **Depth** - there will be big penalty in terms of inference latency and memory requirements for networks with many nonlinear transformations. Therefore, one should prefer to use only few square activations if possible. Note that adjacent linear layers (dense layers, convolution layers, and mean pools) can be collapsed into a single layer (see explanation below). Therefore, there is no penalty for additional linear layers.
 3. **Width** - to improve performance, it is beneficial to make sure that each hidden layer is not wider than the width of the cyphertext which is typically 8192 or 16384.
 4. **Fidelity** - to improve performance, it is beneficial to make sure that the inputs and weights do not require high fidelity to ensure correct predictions. This reduces the number of bits required in each message and allows working with smaller parameters. At training time this can be achieved by quantizing the inputs before training. As an example, if the inputs are numbers in the range 0-255 the following command will normalize them to be in the range 0-1 as well as quantize them to have only 8 levels
 ```python
@@ -127,7 +127,7 @@ model = load_model(model_path, custom_objects={'square': square})
 ```
 
 # Converting weights to CryptoNets format
-Once the model is training the next step is to convert the weight vectors to a format that CryptoNets recognizes. CryptoNets expects the weights to be in a CSV file where the weights for each layer are in a separate line. Once challenge is to collapse adjected linear layers into a single linear layer. This can be done in an analytic way but it is sometime challenging when pooling and convolutions are used. Therefore, we demonstrate here how this can be done in a numeric way. 
+Once the model is training the next step is to convert the weight vectors to a format that CryptoNets recognizes. CryptoNets expects the weights to be in a CSV file where the weights for each layer are in a separate line. Once challenge is to collapse adjected linear layers into a single linear layer. This can be done in an analytic way, but it is sometime challenging when pooling and convolutions are used. Therefore, we demonstrate here how this can be done in a numeric way. 
 
 For each block of adjacent linear layers, we create a network that contains only these layers. We scan the inputs for this block and save the outputs. This is demonstrated in the following code:
 ```python
@@ -161,5 +161,5 @@ A.tofile("c:\\temp\\mid_weights.csv", sep=',')
 bias.tofile("c:\\temp\\mid_bias.csv", sep=',')
 ```
 
-**Explenations:**
-The code assumes that the trained model is stored in a variable named `model`. The code creates a network `model_` that holds the block of adjacent linear layer, that is a block of layers that do not have any none linear activation in them. It also skips any dropout layer since these layers are not used at inference time. 
+**Explanations:**
+The code assumes that the trained model is stored in a variable named `model`. The code creates a network `model_` that holds the block of adjacent linear layer, that is a block of layers that do not have any nonlinear activation in them. It also skips any dropout layer since these layers are not used at inference time.
