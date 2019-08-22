@@ -57,7 +57,7 @@ model.add(Dropout(0.25))
 model.add(Activation(square))
 
 model.add(AveragePooling2D(pool_size=(2, 2)))
-model.add(Conv2D(167, (5, 5), padding='same'))
+model.add(Conv2D(130, (5, 5), padding='same'))
 model.add(Activation(square))
 model.add(AveragePooling2D(pool_size=(2, 2)))
 model.add(Dropout(0.25))
@@ -141,7 +141,7 @@ input_maps = 83
 input_shape=[14,14,83]
 model_ = Sequential()
 model_.add(AveragePooling2D(pool_size=(2, 2),input_shape=[14,14,83]))
-model_.add(Conv2D(167, (5, 5), padding='same'))
+model_.add(Conv2D(130, (5, 5), padding='same'))
 model_.layers[1].set_weights(model.layers[6].get_weights())
 test = np.zeros(input_shape)[np.newaxis,...]
 bias = model_.predict(test)[0,output_center,output_center,:]
