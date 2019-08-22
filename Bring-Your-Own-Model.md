@@ -1,6 +1,6 @@
 ## Warning: this section is work in progress
 
-In this section we explain how add your own model to work with CryptoNets. We demonstrate how to use [Keras](https://keras.io/) for the task but other tools can be used too. A large portion of this process can be automated but 
+In this section we explain how add your own model to work with CryptoNets. We demonstrate how to use [Keras](https://keras.io/) for the task but other tools can be used too. Creating scripts to automate this process is on the todo list.
 
 ## Table of content
 - [Training](#training)
