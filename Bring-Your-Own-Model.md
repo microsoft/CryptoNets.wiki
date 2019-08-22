@@ -172,4 +172,17 @@ In the same way, the bias files `bias1.csv`, `bias2.csv` and `bias3.csv` are joi
 ```
 gawk ‘{print $0;}’ bias1.csv bias2.csv bias3.csv > all_bias.csv 
 ```
- 
+ ### Tip – verifying files
+The number of lines in the weights and bias files should equal the number of blocks in the network. You can also verify that each line in these files contains the correct number of parameters. For the biases, issue the command
+```
+gawk -F”,” ‘{print NF,”parameters in block “, NR;}’ all_bias.csv
+```
+This command will print the number of bias parameters for each block. The number of such parameters for a block should be the number of output maps for this block in the neural network. For example, for the network defined above these number would be 83 for the first block, 130 for the second block, and 10 for the last block.
+
+To test the weights file, issue the command
+```
+gawk -F”,” ‘{print NF,”parameters in block “, NR;}’ all_weights.csv
+```
+ This will print the number of weights in each block. The expected number of weights is the size of the kernel of the block times the number of output maps. For example, if the block operates on kernels of size 5x5x3 and generates 32 output maps then the number of weights would be 5x5x3x32=2400. For the network defined above the number of weights are 8x8x3x83=15936 for the first block, 10x10x83x130=1079000 for the second block and 7x7x130x10=63700 for the third block.
+
+
