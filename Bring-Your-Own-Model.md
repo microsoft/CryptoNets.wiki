@@ -1,6 +1,6 @@
 ## Warning: this section is work in progress
 
-In this section we explain how add your own model to work with CryptoNets. We demonstrate how to use [Keras](https://keras.io/) for the task but other tools can be used too.
+In this section we explain how add your own model to work with CryptoNets. We demonstrate how to use [Keras](https://keras.io/) for the task but other tools can be used too. A large portion of this process can be automated but 
 
 # Training
 Training a model to be used with CryptoNets is not different than training Neural Networks for other tasks. However, there are several points to consider when training:
@@ -184,5 +184,146 @@ To test the weights file, issue the command
 gawk -F”,” ‘{print NF,”parameters in block “, NR;}’ all_weights.csv
 ```
  This will print the number of weights in each block. The expected number of weights is the size of the kernel of the block times the number of output maps. For example, if the block operates on kernels of size 5x5x3 and generates 32 output maps then the number of weights would be 5x5x3x32=2400. For the network defined above the number of weights are 8x8x3x83=15936 for the first block, 10x10x83x130=1079000 for the second block and 7x7x130x10=63700 for the third block.
+
+# Creating an application for the model
+Creating an application requires several steps:
+1.	Creating the application and defining the model structure
+2.	Testing the application without encryption
+3.	Selecting encryption parameters
+4.	Testing the application with encryption
+5.	Optimizing parameters
+6.	Reducing latency
+In the following sections we describe each of these steps
+## 1. Creating the application
+The first step would be to create a basic application which is not optimized. The goal is to work on the correctness of the application first and defer optimizations to later steps. Create a project and add as references the SEAL library, the HE Wrapper library and the NeuralNetworks library. The main code should look like:
+```
+using System; 
+using NeuralNetworks; 
+using HEWrapper; 
+ 
+ 
+namespace MyNS
+{ 
+     public class MyNetwork 
+     { 
+         static void Main(string[] args) 
+         { 
+             string fileName = "test.txt"; 
+             int batchSize = 1; 
+             int numberOfRecords = 10; 
+             var Factory = new RawFactory((ulong)batchSize);  // we start without using encryption
+                                                                                                       // this will make things faster
+                                                                                                       // and easier to debug
+
+             WeightsReader wr = new WeightsReader("all_weight.csv", "all_bias.csv"); 
+                                                        // load parameters
+            
+             var ReaderLayer = new BatchReader  // reads data from file
+             { 
+                 FileName = fileName, 
+                 SparseFormat = false, 
+                 MaxSlots = batchSize, 
+                 NormalizationFactor = 1.0 / 256.0, 
+                 Scale = 8.0 
+             }; 
+ 
+ 
+             var EncryptedLayer = new EncryptLayer() { Source = ReaderLayer, Factory = Factory};
+    
+            // next we define the structure of the network
+
+
+            var ConvLayer1 = new PoolLayer()
+            {
+                Source = EncryptedLayer,
+                InputShape = new int[] { 3, 32, 32 },
+                KernelShape = new int[] { 3, 8, 8 },
+                Upperpadding = new int[] { 0, 1, 1 },
+                Lowerpadding = new int[] { 0, 1, 1 },
+                Stride = new int[] { 1000, 2, 2 },
+                MapCount = new int[] { 83, 1, 1 },
+                WeightsScale = 128000.0,
+                Weights = (double[])wr.Weights[0],
+                Bias = (double[])wr.Biases[0]
+            };
+
+
+            var ActivationLayer2 = new SquareActivation()
+            {
+                Source = ConvLayer1
+            };
+
+
+
+            var ConvEngine = new ConvolutionEngine()
+            {
+                InputShape = new int[] { 83, 14, 14 },
+                KernelShape = new int[] { 83, 10, 10 },
+                Upperpadding = new int[] { 0, 4, 4 },
+                Lowerpadding = new int[] { 0, 4, 4 },
+                Stride = new int[] { 83, 2, 2 },
+                MapCount = new int[] { 130, 1, 1 }
+            };
+
+            var ConvLayer3 = new PoolLayer
+            {
+                Source = ActivationLayer2,
+                InputShape = new int[] { 83, 14, 14 },
+                KernelShape = new int[] { 83, 10, 10 },
+                Upperpadding = new int[] { 0, 4, 4 },
+                Lowerpadding = new int[] { 0, 4, 4 },
+                Stride = new int[] { 83, 2, 2 },
+                MapCount = new int[] { 130, 1, 1 }
+                WeightsScale = 1280000.0,
+                Weights = ((double[])wr.Weights[1]),
+                Bias = ((double[])wr.Biases[1])
+            };
+
+
+            var ActivationLayer4 = new SquareActivation()
+            {
+                Source = DenseLayer4
+            };
+
+            var DenseLayer5 = new PoolLayer()
+            {
+                Source = ActivationLayer4,
+                Weights = (double[])wr.Weights[2],
+                Bias = (double[])wr.Biases[2],
+                WeightsScale = 256000.0
+            };
+
+
+            var network = DenseLayer5;
+            Console.WriteLine("Preparing");
+            network.PrepareNetwork();
+            int count = 0;
+            int errs = 0;
+            while (count < numberOfRecords)
+            {
+                using (var m = network.GetNext())
+                    Utils.ProcessInEnv(env =>
+                    {
+                        var decrypted = m.Decrypt(env);
+                        int pred = 0;
+                        for (int j = 1; j < decrypted.RowCount; j++)
+                        {
+                            if (decrypted[j, 0] > decrypted[pred, 0]) pred = j;
+                        }
+                        if (pred != readerLayer.Labels[0]) errs++;
+                        count++;
+                        if (count % batchSize == 0)
+                            Console.WriteLine("errs {0}/{1} accuracy {2:0.000}% prediction {3} label {4} {5}", errs, count, 100 - (100.0 * errs / (count)), pred, readerLayer.Labels[0], TimingLayer.GetStats());
+
+                    }, factory);
+            }
+            Console.WriteLine("errs {0}/{1} accuracy {2:0.000}%", errs, count, 100 - (100.0 * errs / (count)));
+            network.DisposeNetwork();
+            Console.WriteLine("Max computed value {0} ({1})", RawMatrix.Max, Math.Log(RawMatrix.Max) / Math.Log(2));
+        }
+    }
+
+```
+
 
 
