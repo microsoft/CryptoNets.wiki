@@ -2,6 +2,19 @@
 
 In this section we explain how add your own model to work with CryptoNets. We demonstrate how to use [Keras](https://keras.io/) for the task but other tools can be used too. A large portion of this process can be automated but 
 
+- [Training](#training)
+    + [Example of training code](#example-of-training-code)
+    + [Tip - loading a model](#tip---loading-a-model)
+- [Converting weights to CryptoNets format](#converting-weights-to-cryptonets-format)
+    + [Tip – verifying files](#tip---verifying-files)
+- [Creating an application for the model](#creating-an-application-for-the-model)
+  * [1. Creating the application](#1-creating-the-application)
+- [Paste Your Document In Here](#paste-your-document-in-here)
+  * [And a table of contents](#and-a-table-of-contents)
+  * [On the right](#on-the-right)
+
+
+
 # Training
 Training a model to be used with CryptoNets is not different than training Neural Networks for other tasks. However, there are several points to consider when training:
 1. **Supported layer types** - CryptoNets supports only the following types of layers: dense layers, convolution layers, square activations, and mean pool layers. 
