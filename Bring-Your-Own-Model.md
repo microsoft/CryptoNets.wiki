@@ -336,5 +336,39 @@ namespace MyNS
 
 ```
 
+## 3. Selecting encryption parameters
 
+Once you determined how many bits are needed to encode messages, the following script can be used to find proper prime numbers for the encryption. You have to supply 3 parameters: `bits` is the minimal number of bits each prime should have. `nDegree` is the batch size to be used, and `count` is the number of primes to generate. 
+
+```python
+from sympy.ntheory import isprime
+import math
+
+bits = 34.1# number of bits requested from each prime
+nDegree = 14
+count = 4
+
+
+
+mod = 2**(nDegree+1) # the value of n needed
+if (bits < nDegree + 1):
+    bits = nDegree + 1
+    
+candidate = 1 + 2**math.floor(bits)
+
+skip = math.ceil((2**(bits)-candidate)/mod)
+
+candidate += skip * mod
+
+
+
+
+while (count > 0):
+    while (not(isprime(candidate))):
+      candidate = candidate + mod
+    print(candidate)
+    candidate = candidate + mod
+    count = count - 1 
+
+```
 
