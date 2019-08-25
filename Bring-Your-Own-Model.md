@@ -152,8 +152,8 @@ from keras.engine import InputLayer
 
 output_center=2
 input_kernel_range = range(0,10)
-input_maps = 83
 input_shape=[14,14,83]
+input_maps = input_shape[2]
 model_ = Sequential()
 model_.add(AveragePooling2D(pool_size=(2, 2),input_shape=[14,14,83]))
 model_.add(Conv2D(130, (5, 5), padding='same'))
@@ -178,6 +178,14 @@ bias.tofile("bias.csv", sep=',')
 
 **Explanations:**
 The code assumes that the trained model is stored in a variable named `model`. The code creates a network `model_` that holds the block of adjacent linear layer, that is a block of layers that do not have any nonlinear activation in them. It also skips any dropout layer since these layers are not used at inference time.
+
+There are several parameters that should be adjusted to the structure of the block:
+
++ ‘output_center’ should be set such that in the output tensor of this block, the data at ‘[0,output_center, output_center,:]’ are not using any input which is padding in the input tensor. For example, if there is a padding of 2 on the input and the block generates output in skips of one then `output_center` should be set to 2. If the skips are of two then `output_center` should be set to 1.
++ `input_kernel_range` should be set such that the output defined by `output_center` depends only on inputs whos x,y location are in the `input_kernel_range`
++ `input_shape` is the shape of the input tensor.
++ you should also declare the structure of `model_` and copy parameters from `model`
+
 
 The code above generates two files: ‘`weights.csv` and `bias.csv`. You should generate such file for each block of the network. Once done, all the weights files should be combined into a single file and the bias file into another file. Therefore, if you have 3 blocks of layers and you created the files `weights1.csv` `weights2.csv` and `weights3.csv` you can combine them into a single file using the command
 ```
@@ -348,9 +356,9 @@ Once you determined how many bits are needed to encode messages, the following s
 from sympy.ntheory import isprime
 import math
 
-bits = 34.1# number of bits requested from each prime
+bits = 39.8# number of bits requested from each prime
 nDegree = 14
-count = 4
+count = 2
 
 
 
