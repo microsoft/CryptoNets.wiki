@@ -213,6 +213,7 @@ Creating an application requires several steps:
 4.	Testing the application with encryption
 5.	Optimizing parameters
 6.	Reducing latency
+
 In the following sections we describe each of these steps
 ## 1. Creating the application
 The first step would be to create a basic application which is not optimized. The goal is to work on the correctness of the application first and defer optimizations to later steps. Create a project and add as references the SEAL library, the HE Wrapper library and the NeuralNetworks library. The main code should look like:
@@ -334,16 +335,62 @@ namespace MyNS
 
 ```
 ### Tip – Input format
-The `ReadLayer` accepts inputs in 2 formats. If `SparseFormat` is set to false then the data is assumed to be tab separated where each line represents a single record. The label is in column `LabelColumn` which is set by default to column 0. If `SparseFormat` is set to true then each line in the file is expected to have the format ‘label number-of-features index1:value1 index2:value2 ... indexN: valueN’ where `number of features` is the dimension of the input space (including zero features. For each none zero feature in the current record the pair `index:value` contain the index of the feature (first feature is numbered 0) and value is the assigned value for the feature.
+The `ReadLayer` accepts inputs in 2 formats. If `SparseFormat` is set to false then the data is assumed to be tab separated where each line represents a single record. The label is in column `LabelColumn` which is set by default to column 0. If `SparseFormat` is set to true then each line in the file is expected to have the format `label number-of-features index1:value1 index2:value2 ... indexN: valueN` where `number of features` is the dimension of the input space (including zero features. For each none zero feature in the current record the pair `index:value` contain the index of the feature (first feature is numbered 0) and value is the assigned value for the feature.
 
 The `NormalizationFactor` is used to apply normalization to the input data. Each input feature is multiplied by the value specified here. Make sure to use real numbers here since if you declare `NormalizationFactor = 1/256` then the compiler will treat `1/256` as integers and compute this value to be zero.
 
 ### Tip – Scale
 The `Scale` parameter is used to specify the fidelity in which parameters and inputs be used. Formally, any input or weight `x` is processed with the formula `x ← round(x * Scale) / Scale`. Therefore, if `Scale` is set to 10 then the value of `x` will be rounded to the closest number with only one digit after the decimal point.  In the first stage of converting a network to be used with CryptoNets we suggest using large values for `Scale` to make sure that no accuracy is lost due to rounding errors. Later in the process the value of `Scale` should be reduced to improve performance when using encryption.
+## 2. Testing the application without encryption
+At the current stage you should have an application that compiles. In this stage the goal is to verify the correctness of the application. When the application is running it should process one record at a time and output the expected label and the computed label. It also keeps track of the accuracy so far. This can be compared to the values computed by Keras. There are several techniques that can be used for debugging in case the computed values do not match the expected ones.
+
+### Tip – computing activations in hidden layers
+When values to not compute correctly it is helpful to verify that values in hidden layers are computed correctly. To compute the output of a certain layer change the line ` var network = DenseLayer5;` in the above application to point to the layer you are interested in seeing it’s output. For example, if you’d like to see the output of the first convolution layer use ` var network = ConvLayer1;`. To see the output itself, you can either use breakpoints after the line ` var decrypted = m.Decrypt(env);` and inspect the variable `decrypted`, or add the command `Utils.Show(m, factory);` before or after this line. `Utils.Show` prints the decrypted values of `m` to the screen.
+
+Note that the order of tensors in Cryptonet is HWC (Color, Horizontal, Vertical) while Keras, by default, uses CHW. This should be considered when comparing results. The difference in the order of parameters is a common source of problems in converting models from Keras (or other training systems) to CryptoNets.
+
+### Tip – injecting data
+When debugging, it is sometimes useful handcraft the inputs to a certain layer in order to test the output. This can be achieved in multiple ways. For testing a single layer, it is possible to generate a matrix of the desired size and feed it to the layer. For example, the layer `ConvLayer3` expects an input of size 83x14x14. You can generate a matrix of this size using Math.Net, encrypt it, apply the layer and watch the results. The following code demonstrates generating a matrix which is all zeros but the first entry, applying ConvLayer3 to the matix and watching the results:
+```
+var mat = Matrix<Double>.Build.Dense(1, 83*14*14);
+mat[0,0] = 1;
+var enc = factory.GetEncryptedMatrix(mat, EMatrixFormat.ColumnMajor, 1);
+var res = ConvLayer3.Apply(enc);
+Utils.Show(res, factory);
+```
+
+Another option is to create a class that represents a layer that ignores its inputs and outputs a preassign data. Here is an example for such class. You determine its output by assigning value to its `Data` property.
+```
+    public class DummyLayer : BaseLayer
+    {
+        public IMatrix Data { get; set; }
+        public override IMatrix Apply(IMatrix m)
+        {
+            return Data;
+        }
+
+        public override int OutputDimension()
+        {
+            return (int)(Data.RowCount * Data.ColumnCount);
+        }
+
+        public override double GetOutputScale()
+        {
+            return Data.Scale;
+        }
+        public override IMatrix GetNext()
+        {
+            return Data;
+        }
+    }
+```
+
+
+
  
 ## 3. Selecting encryption parameters
 
-Once you determined how many bits are needed to encode messages, the following script can be used to find proper prime numbers for the encryption. You have to supply 3 parameters: `bits` is the minimal number of bits each prime should have. `nDegree` is the batch size to be used, and `count` is the number of primes to generate. 
+Once you determined how many bits are needed to encode messages, the following script can be used to find proper prime numbers for the encryption. You must supply 3 parameters: `bits` is the minimal number of bits each prime should have. `nDegree` is the batch size to be used, and `count` is the number of primes to generate. 
 
 ```python
 from sympy.ntheory import isprime
@@ -377,3 +424,6 @@ while (count > 0):
 
 ```
 
+## 4. Testing the application with encryption
+## 5. Optimizing parameters
+## 6. Reducing latency 
