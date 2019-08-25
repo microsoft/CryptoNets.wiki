@@ -229,8 +229,8 @@ namespace MyNS
          static void Main(string[] args) 
          { 
              string fileName = "test.txt"; 
-             int batchSize = 1; 
-             int numberOfRecords = 10; 
+             int batchSize = 1;                        // number of examples to use per batch
+             int numberOfRecords = 10;      // number of records in the test set
              var Factory = new RawFactory((ulong)batchSize);  // we start without using encryption
                                                                                                        // this will make things faster
                                                                                                        // and easier to debug
@@ -333,7 +333,14 @@ namespace MyNS
     }
 
 ```
+### Tip – Input format
+The `ReadLayer` accepts inputs in 2 formats. If `SparseFormat` is set to false then the data is assumed to be tab separated where each line represents a single record. The label is in column `LabelColumn` which is set by default to column 0. If `SparseFormat` is set to true then each line in the file is expected to have the format ‘<label> <number of features> <index1>:<value1> <index2>:<value2> ... <indexN>:<valueN>’ where `number of features` is the dimension of the input space (including zero features. For each none zero feature in the current record the pair `index:value` contain the index of the feature (first feature is numbered 0) and value is the assigned value for the feature.
 
+The `NormalizationFactor` is used to apply normalization to the input data. Each input feature is multiplied by the value specified here. Make sure to use real numbers here since if you declare `NormalizationFactor = 1/256` then the compiler will treat `1/256` as integers and compute this value to be zero.
+
+### Tip – Scale
+The `Scale` parameter is used to specify the fidelity in which parameters and inputs be used. Formally, any input or weight `x` is processed with the formula `x &#8592; round(x * Scale) / Scale`. Therefore, if `Scale` is set to 10 then the value of `x` will be rounded to the closest number with only one digit after the decimal point.  In the first stage of converting a network to be used with CryptoNets we suggest using large values for `Scale` to make sure that no accuracy is lost due to rounding errors. Later in the process the value of `Scale` should be reduced to improve performance when using encryption.
+ 
 ## 3. Selecting encryption parameters
 
 Once you determined how many bits are needed to encode messages, the following script can be used to find proper prime numbers for the encryption. You have to supply 3 parameters: `bits` is the minimal number of bits each prime should have. `nDegree` is the batch size to be used, and `count` is the number of primes to generate. 
