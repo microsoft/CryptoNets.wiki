@@ -115,9 +115,6 @@ model.fit_generator(datagen.flow(x_train, y_train, batch_size=batch_size), callb
                         epochs=epochs, validation_data=(x_test, y_test), workers=4)
 
 # Save 
-if not os.path.isdir(save_dir):
-    os.makedirs(save_dir)
-model_path = os.path.join(save_dir, model_name)
 model.save(model_path)
 print('Saved trained model at %s ' % model_path)
 
