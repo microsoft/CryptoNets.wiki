@@ -18,7 +18,7 @@ In this section we explain how add your own model to work with CryptoNets. We de
   * [3. Selecting encryption parameters](#3-selecting-encryption-parameters)
   * [4. Testing the application with encryption](#4-testing-the-application-with-encryption)
   * [5. Optimizing parameters](#5-optimizing-parameters)
-  * [6. Reducing la](#6-reducing-la)
+  * [6. Reducing latency](#6-reducing-latency)
 
 
 
