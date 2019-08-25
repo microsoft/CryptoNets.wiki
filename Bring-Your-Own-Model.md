@@ -339,7 +339,7 @@ The `ReadLayer` accepts inputs in 2 formats. If `SparseFormat` is set to false t
 The `NormalizationFactor` is used to apply normalization to the input data. Each input feature is multiplied by the value specified here. Make sure to use real numbers here since if you declare `NormalizationFactor = 1/256` then the compiler will treat `1/256` as integers and compute this value to be zero.
 
 ### Tip – Scale
-The `Scale` parameter is used to specify the fidelity in which parameters and inputs be used. Formally, any input or weight `x` is processed with the formula `x &#8592; round(x * Scale) / Scale`. Therefore, if `Scale` is set to 10 then the value of `x` will be rounded to the closest number with only one digit after the decimal point.  In the first stage of converting a network to be used with CryptoNets we suggest using large values for `Scale` to make sure that no accuracy is lost due to rounding errors. Later in the process the value of `Scale` should be reduced to improve performance when using encryption.
+The `Scale` parameter is used to specify the fidelity in which parameters and inputs be used. Formally, any input or weight `x` is processed with the formula `x ← round(x * Scale) / Scale`. Therefore, if `Scale` is set to 10 then the value of `x` will be rounded to the closest number with only one digit after the decimal point.  In the first stage of converting a network to be used with CryptoNets we suggest using large values for `Scale` to make sure that no accuracy is lost due to rounding errors. Later in the process the value of `Scale` should be reduced to improve performance when using encryption.
  
 ## 3. Selecting encryption parameters
 
