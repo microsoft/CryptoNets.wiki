@@ -42,7 +42,7 @@ import numpy as np
 def square(x):
     return x * x;
 
-batch_size = 32
+batch_size = 64
 num_classes = 10
 epochs = 500
 num_predictions = 20
@@ -54,8 +54,8 @@ model_name = 'cifar_model.h5'
 
 x_train = x_train.astype('float32')
 x_test = x_test.astype('float32')
-x_train = np.round(x_train/16)/16
-x_test = np.round(x_test/16)/16
+x_train = np.round(x_train/32)/8
+x_test = np.round(x_test/32)/8
 y_train = keras.utils.to_categorical(y_train, num_classes)
 y_test = keras.utils.to_categorical(y_test, num_classes)
 
@@ -78,7 +78,7 @@ model.add(Dense(512))
 model.add(Dense(num_classes))
 model.add(Activation('softmax'))
 
-opt = keras.optimizers.Adam(amsgrad=True)
+opt = keras.optimizers.Adam(amsgrad=True, decay=0.0001, lr = 0.001)
 
 model.compile(loss='categorical_crossentropy', optimizer=opt, metrics=['accuracy'])
 
@@ -105,9 +105,13 @@ datagen = ImageDataGenerator(
     preprocessing_function=None,
     data_format=None,
     validation_split=0.0)
-
+if not os.path.isdir(save_dir):
+    os.makedirs(save_dir)
+model_path = os.path.join(save_dir, model_name)
+checkpoint = keras.callbacks.ModelCheckpoint(model_path, monitor='val_loss', verbose=0, save_best_only=False, save_weights_only=False, mode='auto', period=10)
+callback_list=[checkpoint]
 datagen.fit(x_train)
-model.fit_generator(datagen.flow(x_train, y_train, batch_size=batch_size),
+model.fit_generator(datagen.flow(x_train, y_train, batch_size=batch_size), callbacks=callback_list
                         epochs=epochs, validation_data=(x_test, y_test), workers=4)
 
 # Save 
