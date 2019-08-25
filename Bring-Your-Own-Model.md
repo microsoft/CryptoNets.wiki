@@ -274,17 +274,6 @@ namespace MyNS
             };
 
 
-
-            var ConvEngine = new ConvolutionEngine()
-            {
-                InputShape = new int[] { 83, 14, 14 },
-                KernelShape = new int[] { 83, 10, 10 },
-                Upperpadding = new int[] { 0, 4, 4 },
-                Lowerpadding = new int[] { 0, 4, 4 },
-                Stride = new int[] { 83, 2, 2 },
-                MapCount = new int[] { 130, 1, 1 }
-            };
-
             var ConvLayer3 = new PoolLayer
             {
                 Source = ActivationLayer2,
@@ -293,7 +282,7 @@ namespace MyNS
                 Upperpadding = new int[] { 0, 4, 4 },
                 Lowerpadding = new int[] { 0, 4, 4 },
                 Stride = new int[] { 83, 2, 2 },
-                MapCount = new int[] { 130, 1, 1 }
+                MapCount = new int[] { 112, 1, 1 }
                 WeightsScale = 1280000.0,
                 Weights = ((double[])wr.Weights[1]),
                 Bias = ((double[])wr.Biases[1])
