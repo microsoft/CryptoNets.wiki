@@ -334,7 +334,7 @@ namespace MyNS
 
 ```
 ### Tip – Input format
-The `ReadLayer` accepts inputs in 2 formats. If `SparseFormat` is set to false then the data is assumed to be tab separated where each line represents a single record. The label is in column `LabelColumn` which is set by default to column 0. If `SparseFormat` is set to true then each line in the file is expected to have the format ‘<label> <number of features> <index1>:<value1> <index2>:<value2> ... <indexN>:<valueN>’ where `number of features` is the dimension of the input space (including zero features. For each none zero feature in the current record the pair `index:value` contain the index of the feature (first feature is numbered 0) and value is the assigned value for the feature.
+The `ReadLayer` accepts inputs in 2 formats. If `SparseFormat` is set to false then the data is assumed to be tab separated where each line represents a single record. The label is in column `LabelColumn` which is set by default to column 0. If `SparseFormat` is set to true then each line in the file is expected to have the format ‘label number-of-features index1:value1 index2:value2 ... indexN: valueN’ where `number of features` is the dimension of the input space (including zero features. For each none zero feature in the current record the pair `index:value` contain the index of the feature (first feature is numbered 0) and value is the assigned value for the feature.
 
 The `NormalizationFactor` is used to apply normalization to the input data. Each input feature is multiplied by the value specified here. Make sure to use real numbers here since if you declare `NormalizationFactor = 1/256` then the compiler will treat `1/256` as integers and compute this value to be zero.
 
