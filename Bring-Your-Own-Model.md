@@ -10,6 +10,15 @@ In this section we explain how add your own model to work with CryptoNets. We de
     + [Tip – verifying files](#tip---verifying-files)
 - [Creating an application for the model](#creating-an-application-for-the-model)
   * [1. Creating the application](#1-creating-the-application)
+    + [Tip – Input format](#tip---input-format)
+    + [Tip – Scale](#tip---scale)
+  * [2. Testing the application without encryption](#2-testing-the-application-without-encryption)
+    + [Tip – computing activations in hidden layers](#tip---computing-activations-in-hidden-layers)
+    + [Tip – injecting data](#tip---injecting-data)
+  * [3. Selecting encryption parameters](#3-selecting-encryption-parameters)
+  * [4. Testing the application with encryption](#4-testing-the-application-with-encryption)
+  * [5. Optimizing parameters](#5-optimizing-parameters)
+  * [6. Reducing la](#6-reducing-la)
 
 
 
