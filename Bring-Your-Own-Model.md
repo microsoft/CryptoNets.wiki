@@ -399,7 +399,20 @@ Another option is to create a class that represents a layer that ignores its inp
  
 ## 3. Selecting encryption parameters
 
-Once you determined how many bits are needed to encode messages, the following script can be used to find proper prime numbers for the encryption. You must supply 3 parameters: `bits` is the minimal number of bits each prime should have. `nDegree` is the batch size to be used, and `count` is the number of primes to generate. 
+The encryption scheme requires selecting parameters for the encryption. The main parameters to play with are the plaintext-modulus and the dimension. The parameters should have two main properties: (i) the results of the computation should be correct. (ii) the computation should be efficient. We start be selecting parameters that will provide correct results. 
+
+To allow correctness the parameters should support large enough number to be processed. Much like in traditional programming where a program might fail if number are allocated with insufficient space (short integers vs. long integers or floats vs. doubles), the same thing may happen when using homomorphic encryption. The first step is to determine the amount of space needed. When running without encryption (using the RawFactory), CryptoNets keys track of the size of number processes in the line:
+```
+          Console.WriteLine("Max computed value {0} ({1})", RawMatrix.Max, Math.Log(RawMatrix.Max) / Math.Log(2));
+```
+prints the maximal number used (in absolute value) and the number of bits this number required to encode this number. To determine the number of bits needed, add 1 to this number since an additional bit is required to hold the sign of the number. 
+
+To provide the required number of bits, a number of prime numbers are provided such that the product of these numbers as at least the required number of bits. For example, if 70 bits are needed, we can use 2 prime numbers with 35 bits each or 4 prime number with 18 bits each. Working with more prime numbers increases the running time. However, smaller primes allow more computation to be done before the noise budget exceeds.
+
+Noise budget is another important parameter of Homomorphic Encryptions. In a nut-shell, a freshly encrypted number has a certain amount of noise budget. Every operation on such number (addition, multiplication, …) reduces this budget. Once this budget hits zero, the decryption will fail to provide correct results. The amount of noise budget available is determined by several parameters, the most important of them are the dimension used (`N`) and the size of the prime numbers used as plaintext-modulus. The dimension N should be a power of two, the larger it is, the greater the noise budget is. However, the larger `N` is, the slower the program runs. Typical values for `N` range from 2^12 to 2^15. On the other hand, greater noise budget is available when the plaintext modulus are smaller. However, as discussed above, working with smaller plaintext modulus requires using more plaintext modulus to achieve the required number of bits and therefore slows down the application. Selecting a good set of parameters is currently done manually. 
+
+After determining the required number of bits, select a value for `N` and the number of primes to be used. 
+The following script can be used to find proper prime numbers for the encryption. You must supply 3 parameters: `bits` is the minimal number of bits each prime should have. `nDegree` is the number of bits in N, and `count` is the number of primes to generate. 
 
 ```python
 from sympy.ntheory import isprime
@@ -432,6 +445,24 @@ while (count > 0):
     count = count - 1 
 
 ```
+
+For the parameters specified here, this script will return the numbers 
+```
+ 957181001729
+ 957181034497
+```
+
+With these numbers you can test your program by replacing the line
+```
+   var Factory = new RawFactory((ulong)batchSize);  // we start without using encryption
+```
+with the line
+```
+   var Factory = new EncryptedSealBfvFactory(new ulong[] { 957181001729, 957181034497 }, 16384);
+```
+where the number 16384 is `N`. Since we asked for 2 primes with 39.8 bits each, these parameters can support 79.6 bits.
+
+
 
 ## 4. Testing the application with encryption
 ## 5. Optimizing parameters
